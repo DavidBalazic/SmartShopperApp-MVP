@@ -6,12 +6,6 @@ if (!API_URL) {
   throw new Error("VITE_USER_SERVICE environment variable is not set");
 }
 
-export interface GroceryListSummary {
-  id: string;
-  name: string;
-  createdAt: string;
-}
-
 export interface RegisterPayload {
   username: string;
   email: string;
@@ -32,6 +26,7 @@ class UserService {
   private api: AxiosInstance;
   private token: string | null = null;
   private tokenExpiration: string | null = null;
+  private username: string | null = null;
 
   constructor() {
     this.api = axios.create({
@@ -43,29 +38,15 @@ class UserService {
 
     const savedToken = localStorage.getItem("auth_token");
     const savedExpiration = localStorage.getItem("auth_token_expiration");
+    const savedUsername = localStorage.getItem("auth_username");
 
     if (savedToken && savedExpiration && new Date(savedExpiration) > new Date()) {
       this.token = savedToken;
       this.tokenExpiration = savedExpiration;
+      this.username = savedUsername;
       this.setAuthHeader(savedToken);
     }
-  }
-
-  /**
-   * Get the grocery list history for the current user.
-   * @param token - The JWT token for authorization.
-   * @returns Array of grocery list history items.
-   */
-  async getGroceryListHistory(token: string): Promise<GroceryListSummary[]> {
-    if (!token) throw new Error("Authorization token is required");
-
-    const response: AxiosResponse<GroceryListSummary[]> = await this.api.get("/groceryList", {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    return response.data;
+    
   }
 
   private setAuthHeader(token: string) {
@@ -82,18 +63,21 @@ class UserService {
   }
 
   async login(payload: LoginPayload): Promise<{ username: string }> {
-    const response: AxiosResponse<AuthResponse & { username: string }> = await this.api.post("/login", payload);
-    const { token, expiration, username } = response.data;
+    const response: AxiosResponse<AuthResponse> = await this.api.post("/login", payload);
+  const { token, expiration } = response.data;
 
-    this.token = token;
-    this.tokenExpiration = expiration;
+  this.token = token;
+  this.tokenExpiration = expiration;
+  this.username = payload.username; 
 
-    localStorage.setItem("auth_token", token);
-    localStorage.setItem("auth_token_expiration", expiration);
+  localStorage.setItem("auth_token", token);
+  localStorage.setItem("auth_token_expiration", expiration);
+  localStorage.setItem("auth_username", payload.username);  
+  console.log("Saved username to localStorage:", payload.username);
 
-    this.setAuthHeader(token);
+  this.setAuthHeader(token);
 
-    return { username };
+  return { username: payload.username };
   }
 
   logout(): void {
@@ -126,6 +110,20 @@ class UserService {
 
   isTokenValid(): boolean {
     return !!(this.token && this.tokenExpiration && new Date(this.tokenExpiration) > new Date());
+  }
+
+  getUsername(): string | null {
+    return this.username;
+  }
+
+   isAuthenticated(): boolean {
+    if (!this.isTokenValid()) {
+      if (this.token) {
+        this.logout();
+      }
+      return false;
+    }
+    return true;
   }
 }
 
