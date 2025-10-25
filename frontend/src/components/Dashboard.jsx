@@ -1,8 +1,11 @@
 import React, { useState } from "react";
+
 import SearchService from "../api/SearchService";
-import HistorySidebar from "./HistorySidebar";
+import GroceryListService from "../api/GroceryListService";
+
 import ProductImage from "./ProductImage";
 import { Search, ShoppingBag, Store, X, Plus, ShoppingCart, Filter } from "lucide-react";
+import Header from "./Header";
 
 const Dashboard = () => {
   const [query, setQuery] = useState("");
@@ -13,13 +16,6 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState("products");
-
-  // History sidebar state
-  const [historyOpen, setHistoryOpen] = useState(false);
-
-  const handleGroceryListItemClick = (historyItem) => {
-    // TODO: implement click on grocery list item
-  };
 
   const handleSearchCheapest = async () => {
     if (!query.trim()) return;
@@ -59,35 +55,61 @@ const Dashboard = () => {
     setShoppingList((prev) => prev.filter((_, index) => index !== indexToRemove));
   };
 
+  const handleSaveShoppingList = async () => {
+    if (shoppingList.length === 0) {
+      alert("Your shopping list is empty.");
+      return;
+    }
+
+    try {
+      const name = ""
+
+      // Extract product IDs from the current shopping list
+      const productIds = shoppingList.map((item) => item.id);
+
+      // Call grocery list service
+      const createdList = await GroceryListService.createGroceryList({
+        name,
+        productIds,
+      });
+
+      console.log("Grocery list saved:", createdList);
+      alert(`Shopping list "${createdList.name}" saved successfully!`);
+
+      setShoppingList([]);
+    } catch (error) {
+      console.error("Error saving shopping list:", error);
+      alert("Failed to save your shopping list. Please try again.");
+    }
+  };
+
   const totalPrice = shoppingList.reduce((acc, item) => acc + parseFloat(item.price), 0).toFixed(2);
   const uniqueStores = [...new Set(shoppingList.map((item) => item.store))];
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-100 to-blue-100 py-8">
-      <div className="max-w-7xl mx-auto px-4 relative">
-        {/* History Sidebar */}
-        <HistorySidebar
-          historyOpen={historyOpen}
-          setHistoryOpen={setHistoryOpen}
-          onHistoryListItemClick={handleGroceryListItemClick}
-        />
-
+ return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-100 to-blue-100">
+      <Header />
+      <div className="max-w-7xl mx-auto px-4 pb-8 relative">
         {/* Main Content */}
-        <div className={`transition-all duration-300 ${historyOpen ? 'lg:ml-80' : 'ml-0'}`}>
+        <div className="transition-all duration-300 ml-0">
           <h1 className="text-3xl font-bold text-gray-800 mb-2 text-center">Shopping Dashboard</h1>
           <p className="text-gray-600 text-center mb-8">Find the best deals across different stores</p>
-          
+
           {/* Tabs for small screens */}
           <div className="lg:hidden mb-6 flex justify-center gap-4">
             <button
-              className={`px-4 py-2 rounded-lg shadow flex items-center gap-2 transition ${activeTab === "products" ? "bg-blue-600 text-white" : "bg-white text-gray-700"}`}
+              className={`px-4 py-2 rounded-lg shadow flex items-center gap-2 transition ${
+                activeTab === "products" ? "bg-blue-600 text-white" : "bg-white text-gray-700"
+              }`}
               onClick={() => setActiveTab("products")}
             >
               <ShoppingBag size={18} />
               <span>Products</span>
             </button>
             <button
-              className={`px-4 py-2 rounded-lg shadow flex items-center gap-2 transition ${activeTab === "shopping" ? "bg-blue-600 text-white" : "bg-white text-gray-700"}`}
+              className={`px-4 py-2 rounded-lg shadow flex items-center gap-2 transition ${
+                activeTab === "shopping" ? "bg-blue-600 text-white" : "bg-white text-gray-700"
+              }`}
               onClick={() => setActiveTab("shopping")}
             >
               <ShoppingCart size={18} />
@@ -103,7 +125,7 @@ const Dashboard = () => {
                   <h2 className="text-2xl font-bold text-white">Find Products</h2>
                   <p className="text-blue-100">Search across multiple stores for the best prices</p>
                 </div>
-                
+
                 <div className="p-6">
                   <div className="flex flex-col md:flex-row gap-4 mb-6">
                     <div className="relative flex-1">
@@ -118,7 +140,7 @@ const Dashboard = () => {
                         className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                       />
                     </div>
-                    
+
                     <div className="relative md:w-1/3">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <Store size={18} className="text-gray-400" />
@@ -137,7 +159,7 @@ const Dashboard = () => {
                         <Filter size={18} className="text-gray-400" />
                       </div>
                     </div>
-                    
+
                     <button
                       onClick={handleSearchCheapest}
                       className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition shadow-md flex items-center justify-center gap-2"
@@ -152,11 +174,15 @@ const Dashboard = () => {
                       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
                     </div>
                   )}
-                  
+
                   {error && (
                     <div className="bg-red-50 text-red-600 px-4 py-3 rounded-lg mb-6 flex items-center">
                       <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                        <path
+                          fillRule="evenodd"
+                          d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                          clipRule="evenodd"
+                        />
                       </svg>
                       {error}
                     </div>
@@ -166,8 +192,8 @@ const Dashboard = () => {
                   {cheapest && (
                     <div className="mb-6 border-l-4 border-green-500 bg-green-50 rounded-lg p-5 shadow-sm">
                       <div className="flex gap-4 mb-4">
-                        <ProductImage 
-                          src={cheapest.imageUrl} 
+                        <ProductImage
+                          src={cheapest.imageUrl}
                           alt={cheapest.name}
                           className="w-20 h-20 flex-shrink-0"
                         />
@@ -212,8 +238,8 @@ const Dashboard = () => {
                           className="border border-gray-200 rounded-lg p-4 bg-white shadow-sm hover:shadow-md transition"
                         >
                           <div className="flex gap-4">
-                            <ProductImage 
-                              src={item.imageUrl} 
+                            <ProductImage
+                              src={item.imageUrl}
                               alt={item.name}
                               className="w-16 h-16 flex-shrink-0"
                             />
@@ -227,7 +253,9 @@ const Dashboard = () => {
                                 </div>
                                 <div className="flex items-center gap-2">
                                   <ShoppingBag size={14} className="text-gray-500" />
-                                  <p>{item.quantity} {item.unit}</p>
+                                  <p>
+                                    {item.quantity} {item.unit}
+                                  </p>
                                 </div>
                                 <div className="flex items-center gap-2">
                                   <span className="font-bold text-green-600 text-base">{item.price} €</span>
@@ -259,7 +287,7 @@ const Dashboard = () => {
                   <h2 className="text-2xl font-bold text-white">Shopping List</h2>
                   <p className="text-indigo-100">Your selected items</p>
                 </div>
-                
+
                 <div className="p-6">
                   {shoppingList.length === 0 ? (
                     <div className="text-center py-8">
@@ -271,10 +299,13 @@ const Dashboard = () => {
                     <div>
                       <ul className="space-y-3 mb-6">
                         {shoppingList.map((item, index) => (
-                          <li key={index} className="border border-gray-200 p-3 rounded-lg hover:bg-gray-50 transition">
+                          <li
+                            key={index}
+                            className="border border-gray-200 p-3 rounded-lg hover:bg-gray-50 transition"
+                          >
                             <div className="flex gap-3">
-                              <ProductImage 
-                                src={item.imageUrl} 
+                              <ProductImage
+                                src={item.imageUrl}
                                 alt={item.name}
                                 className="w-12 h-12 flex-shrink-0"
                               />
@@ -296,7 +327,7 @@ const Dashboard = () => {
                           </li>
                         ))}
                       </ul>
-                      
+
                       <div className="border-t border-gray-200 pt-4 space-y-2">
                         <div className="flex justify-between items-center">
                           <span className="text-gray-600">Total Items:</span>
@@ -310,8 +341,11 @@ const Dashboard = () => {
                           <span>Total:</span>
                           <span className="text-green-600">{totalPrice} €</span>
                         </div>
-                        
-                        <button className="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition shadow-md mt-4 font-medium">
+
+                        <button
+                          onClick={handleSaveShoppingList}
+                          className="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition shadow-md mt-4 font-medium"
+                        >
                           Save Shopping List
                         </button>
                       </div>
