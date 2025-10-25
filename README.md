@@ -74,13 +74,25 @@ SmartShopperApp supports two frontend architectures:
 
 ## 🚀 Getting Started
 
-### Prerequisites
+### 1. Prerequisites
 
-- Docker
+Make sure you have the following installed:
+- **Docker & Docker Compose**
+- **Node.js** (only if running frontend separately)
+- **Poetry** (for the scraper)
 
-### Environment Setup
+---
 
-Before starting the app, copy and customize `.env.example` files for each service:
+### 2. Clone the Repository
+
+```bash
+git clone https://github.com/DavidBalazic/SmartShopperApp.git
+cd SmartShopperApp
+```
+
+### 3. Environment Setup
+
+Before running the app, copy all `.env.example` files to `.env` for each service:
 
 ```bash
 cp ProductService/.env.example ProductService/.env
@@ -94,29 +106,57 @@ cp micro-frontends/shell/.env.example micro-frontends/shell/.env
 cp frontend/.env.example frontend/.env
 ```
 
-Edit each `.env` file and provide valid values.
+Then, edit each `.env` file and provide valid values (e.g., database URLs, ports, API keys, secrets).
 
-> ℹ️ **Note:** All services use `.env` files for configuration such as database URLs, ports, API keys, and secret keys. Ensure these are correctly set before running the application.
+#### ⚠️ Important Note:
 
-### Installation
+**Do not forget to add your Pinecone API key** to the `SearchService/.env` file.
+
+- The search functionality relies on Pinecone for vector similarity queries.
+- Without this key, the SearchService will fail to start or function correctly.
+
+### 4. Build and Run the Entire Application
+
+To start all services (backends, databases, Kong, and frontends) with Docker:
 
 ```bash
-git clone https://github.com/DavidBalazic/SmartShopperApp.git
-cd SmartShopperApp
 docker-compose up --build
 ```
 
-### Scraper Workflow
+### 5. Running the Frontend Separately (Optional)
+
+If you prefer to run the frontend outside Docker (for faster development):
 
 ```bash
+# Change directory
+cd frontend
+
+# Install dependencies
+npm install
+
+# Run in development mode
+npm run dev
+```
+
+Then open http://localhost:5173 in your browser.
+
+### 6. Scraper Workflow 🧠
+
+The ShopScraper service collects and preprocesses product data before sending it to the ProductService.
+
+```bash
+# Change directory
 cd ShopScraper
 
-# fetch data
-poetry run python fetch_spar_data.py 
+# Install dependencies
+poetry install
 
-# preprocess data 
-poetry run python preprocess_spar_data.py 
+# Fetch raw data (example: Spar)
+poetry run python src/data/fetch_spar_data.py 
 
-# send prodcuts to ProductService
-poetry run python -m send_products --spar
+# Preprocess fetched data
+poetry run python src/data/preprocess_spar_data.py 
+
+# Send products to ProductService
+poetry run python -m src.scripts.send_products --store spar
 ```
