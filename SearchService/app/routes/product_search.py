@@ -57,6 +57,7 @@ def get_cheapest_product(
     logging.info(f"Product details fetched: {product_details}")
     
     product = Product(
+        id=product_details.id,
         name=product_details.name,
         description=product_details.description,
         price=product_details.price,
@@ -108,6 +109,7 @@ def get_all_matching_products(
             product_details = get_product_by_id(match.id)
             logging.info(f"Product details fetched from search-products method: {product_details}")
             product = Product(
+                id=product_details.id,
                 name=product_details.name,
                 description=product_details.description,
                 price=product_details.price,
